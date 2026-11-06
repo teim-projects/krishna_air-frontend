@@ -13,7 +13,10 @@ import {
   faInfoCircle,
 } from "@fortawesome/free-solid-svg-icons";
 
+import { useNavigate } from "react-router-dom";
+
 const NotificationPanel = ({ onClose, onUnreadCountChange }) => {
+  const navigate = useNavigate();
   const panelRef = useRef(null);
   const [notifications, setNotifications] = useState([]);
   const [activeTab, setActiveTab] = useState("ALL");
@@ -224,6 +227,16 @@ const NotificationPanel = ({ onClose, onUnreadCountChange }) => {
 
   const unreadNotifications = notifications.filter((n) => !n.is_read);
 
+  const handleNotificationClick = (notif) => {
+    if (
+      notif.tag === "SALES_INTELLIGENCE" &&
+      notif.reference_type === "sales_intelligence_group"
+    ) {
+      onClose();
+      navigate("/sales-intelligence");
+    }
+  };
+
   return (
     <div ref={panelRef} style={styles.container} className="animate-fadeIn">
       {/* HEADER */}
@@ -307,13 +320,51 @@ const NotificationPanel = ({ onClose, onUnreadCountChange }) => {
           </div>
         ) : (
           notifications.map((notif) => {
-            const { icon, color, bg } = getNotificationIcon(notif.notification_type);
+            const isSalesIntelligenceGroup =
+              notif.tag === "SALES_INTELLIGENCE" &&
+              notif.reference_type === "sales_intelligence_group";
+
+            const { icon, color, bg } = isSalesIntelligenceGroup
+              ? {
+                icon: faExclamationTriangle,
+                color: "#f59e0b",
+                bg: "rgba(245, 158, 11, 0.15)",
+              }
+              : getNotificationIcon(notif.notification_type);
             return (
               <div
                 key={notif.id}
+                onClick={() => handleNotificationClick(notif)}
+                role={
+                  notif.tag === "SALES_INTELLIGENCE" &&
+                    notif.reference_type === "sales_intelligence_group"
+                    ? "button"
+                    : undefined
+                }
+                tabIndex={
+                  notif.tag === "SALES_INTELLIGENCE" &&
+                    notif.reference_type === "sales_intelligence_group"
+                    ? 0
+                    : undefined
+                }
+                onKeyDown={(event) => {
+                  if (
+                    (event.key === "Enter" || event.key === " ") &&
+                    notif.tag === "SALES_INTELLIGENCE" &&
+                    notif.reference_type === "sales_intelligence_group"
+                  ) {
+                    event.preventDefault();
+                    handleNotificationClick(notif);
+                  }
+                }}
                 style={{
                   ...styles.notificationCard,
                   ...(notif.is_read ? {} : styles.unreadCard),
+                  cursor:
+                    notif.tag === "SALES_INTELLIGENCE" &&
+                      notif.reference_type === "sales_intelligence_group"
+                      ? "pointer"
+                      : "default",
                 }}
               >
                 {!notif.is_read && <div style={styles.unreadDot}></div>}
@@ -341,7 +392,7 @@ const NotificationPanel = ({ onClose, onUnreadCountChange }) => {
                   </div>
 
                   <h4 style={styles.cardTitle}>{notif.title}</h4>
-                  <p style={styles.cardDesc}>{notif.description}</p>
+                  <p style={{ ...styles.cardDesc, whiteSpace: "pre-line", overflowWrap: "anywhere", }}>{notif.description}</p>
 
                   <div style={styles.cardFooter}>
                     {!notif.is_read ? (

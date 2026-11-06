@@ -7,6 +7,9 @@ const BASE_API =
 export default function SalesIntelligence() {
   const [data, setData] = useState(null);
   const [conversionData, setConversionData] = useState(null);
+  const [recommendationData, setRecommendationData] = useState(null);
+  const [recommendationError, setRecommendationError] = useState("");
+  const [recommendationLoading, setRecommendationLoading] = useState(true);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [selectedPriority, setSelectedPriority] = useState("All");
@@ -55,6 +58,48 @@ export default function SalesIntelligence() {
 
       setData(scoringResult);
       setConversionData(conversionResult);
+      // Load recommendations independently so an error here
+      // does not break the existing scoring and conversion sections.
+      try {
+        setRecommendationLoading(true);
+        setRecommendationError("");
+
+        const recommendationResponse = await fetch(
+          `${BASE_API}/sales-intelligence/lead-recommendations/`,
+          { headers }
+        );
+
+        if (!recommendationResponse.ok) {
+          throw new Error(
+            `Recommendations request failed with status ${recommendationResponse.status}`
+          );
+        }
+
+        const recommendationResult = await recommendationResponse.json();
+
+        console.log("Recommendation API response:", recommendationResult);
+
+        console.table(
+          (recommendationResult.recommendations || []).slice(0, 10).map((lead) => ({
+            name: lead.name,
+            id: lead.id,
+            score: lead.lead_score,
+            reason: lead.reason,
+            bucket: lead.bucket,
+            activity_age_days: lead.activity_age_days,
+            followup_count: lead.followup_count,
+            engagement_level: lead.engagement_level,
+          }))
+        );
+
+        setRecommendationData(recommendationResult);
+      } catch (recommendationErr) {
+        setRecommendationError(
+          recommendationErr.message || "Could not load lead recommendations."
+        );
+      } finally {
+        setRecommendationLoading(false);
+      }
     } catch (err) {
       setError(
         err.message || "Failed to load sales intelligence."
@@ -297,6 +342,199 @@ export default function SalesIntelligence() {
 
         </div>
 
+
+        {/* ================================================== */}
+        {/* LEAD RECOMMENDATIONS */}
+        {/* ================================================== */}
+
+
+        {(() => {
+          const recommendations =
+            recommendationData?.recommendations ?? [];
+
+          const lowLeads = recommendations.filter(
+            (lead) => lead.priority === "Low"
+          );
+
+          const mediumLeads = recommendations.filter(
+            (lead) => lead.priority === "Medium"
+          );
+
+          const highLeads = recommendations.filter(
+            (lead) => lead.priority === "High"
+          );
+
+          const prioritySections = [
+            {
+              title: "Low Priority Leads",
+              description: "Actions to help leads reach Medium priority.",
+              target: 50,
+              leads: lowLeads,
+              color: "text-slate-700",
+            },
+            {
+              title: "Medium Priority Leads",
+              description: "Actions to help leads reach High priority.",
+              target: 80,
+              leads: mediumLeads,
+              color: "text-amber-700",
+            },
+            {
+              title: "High Priority Leads",
+              description: "Focus on advancing qualified opportunities toward conversion.",
+              target: null,
+              leads: highLeads,
+              color: "text-red-700",
+            },
+          ];
+
+
+          return (
+            <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+
+              {/* Recommendations Header */}
+              <div className="px-5 py-4 border-b border-slate-200 flex items-center gap-2">
+                <Target className="w-5 h-5 text-[#0088ff]" />
+
+                <div>
+                  <h2 className="font-bold text-slate-800">
+                    Lead Recommendations
+                  </h2>
+                  <p className="text-xs text-slate-500 mt-1">
+                    Actionable sales recommendations based on lead scores and CRM activity
+                  </p>
+                </div>
+              </div>
+
+              {/* Recommendations Summary Cards */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 p-5">
+
+                <KpiCard title="High Priority" value={highLeads.length} />
+                <KpiCard title="Medium Priority" value={mediumLeads.length} />
+                <KpiCard title="Low Priority" value={lowLeads.length} />
+              </div>
+
+              <div className="px-5 pb-5 space-y-6">
+                {prioritySections.map((section) => {
+                  const groups = groupRecommendations(section.leads);
+
+                  return (
+                    <section key={section.title}>
+                      <div className="mb-3">
+                        <h3 className={`text-lg font-bold ${section.color}`}>
+                          {section.title} ({section.leads.length})
+                        </h3>
+                        <p className="text-sm text-slate-500 mt-1">
+                          {section.description}
+                          {section.target != null
+                            ? ` Target score: ${section.target}/100.`
+                            : ""}
+                        </p>
+                      </div>
+
+                      {section.leads.length === 0 ? (
+                        <div className="rounded-xl border border-slate-200 p-4 text-sm text-slate-500">
+                          No leads in this priority group.
+                        </div>
+                      ) : (
+                        <div className="space-y-3">
+                          {groups.map((group) => (
+                            <details
+                              key={`${group.bucket}::${group.recommended_action}`}
+                              className="group rounded-xl border border-slate-200 bg-white"
+                            >
+                              <summary className="cursor-pointer list-none p-4 flex flex-col sm:flex-row sm:items-center gap-3">
+                                <div className="flex-1">
+                                  <h4 className="font-semibold text-slate-800">
+                                    {group.bucket}
+                                  </h4>
+                                  <p className="text-sm text-slate-500 mt-1">
+                                    {group.leads.length} lead
+                                    {group.leads.length === 1 ? "" : "s"} ·
+                                    {" "}Click to view customers and scores
+                                  </p>
+                                </div>
+                                <span className="text-sm font-medium text-blue-700">
+                                  View leads ↓
+                                </span>
+                              </summary>
+
+                              <div className="border-t border-slate-100 p-4">
+                                <div className="rounded-lg bg-blue-50 border border-blue-100 p-3 mb-4">
+                                  <p className="text-xs uppercase tracking-wide font-semibold text-blue-800">
+                                    Recommended action for this group
+                                  </p>
+                                  <p className="text-sm text-slate-700 mt-2">
+                                    {group.recommended_action}
+                                  </p>
+                                </div>
+
+                                <div className="overflow-x-auto">
+                                  <table className="w-full text-sm">
+                                    <thead className="bg-slate-50">
+                                      <tr>
+                                        <th className="text-left p-3">Lead ID</th>
+                                        <th className="text-left p-3">Customer</th>
+                                        <th className="text-left p-3">Score</th>
+                                        <th className="text-left p-3">Priority</th>
+                                        <th className="text-left p-3">Points to target</th>
+                                      </tr>
+                                    </thead>
+                                    <tbody>
+                                      {group.leads.map((lead, index) => {
+                                        const score = Number(lead.lead_score ?? 0);
+                                        const gap =
+                                          section.target == null
+                                            ? null
+                                            : Math.max(0, section.target - score);
+
+                                        return (
+                                          <tr
+                                            key={lead.lead_id ?? lead.id ?? index}
+                                            className="border-t border-slate-100"
+                                          >
+                                            <td className="p-3">
+                                              #{lead.lead_id ?? lead.id ?? "—"}
+                                            </td>
+                                            <td className="p-3 font-medium text-slate-800">
+                                              {lead.customer ||
+                                                lead.customer_name ||
+                                                "Unnamed customer"}
+                                            </td>
+                                            <td className="p-3">{score}/100</td>
+                                            <td className="p-3">
+                                              <PriorityBadge priority={lead.priority} />
+                                            </td>
+                                            <td className="p-3">
+                                              {gap == null
+                                                ? "Focus on conversion"
+                                                : gap === 0
+                                                  ? "Target reached"
+                                                  : `${gap} points`}
+                                            </td>
+                                          </tr>
+                                        );
+                                      })}
+                                    </tbody>
+                                  </table>
+                                </div>
+                              </div>
+                            </details>
+                          ))}
+                        </div>
+                      )}
+                    </section>
+                  );
+                })}
+              </div>
+            </div>
+          );
+        })()}
+
+
+
+
+
         {/* ================================================== */}
         {/* LEAD CONVERSION PREDICTION */}
         {/* ================================================== */}
@@ -523,9 +761,8 @@ function PriorityBadge({ priority }) {
 
   return (
     <span
-      className={`inline-flex px-3 py-1 rounded-full border text-xs font-semibold ${
-        classes[priority] || classes.Low
-      }`}
+      className={`inline-flex px-3 py-1 rounded-full border text-xs font-semibold ${classes[priority] || classes.Low
+        }`}
     >
       {priority}
     </span>
@@ -536,11 +773,10 @@ function PriorityBadge({ priority }) {
 function PredictionBadge({ prediction }) {
   return (
     <span
-      className={`inline-flex px-3 py-1 rounded-full border text-xs font-semibold ${
-        prediction === 1
-          ? "bg-green-50 text-green-700 border-green-200"
-          : "bg-slate-50 text-slate-600 border-slate-200"
-      }`}
+      className={`inline-flex px-3 py-1 rounded-full border text-xs font-semibold ${prediction === 1
+        ? "bg-green-50 text-green-700 border-green-200"
+        : "bg-slate-50 text-slate-600 border-slate-200"
+        }`}
     >
       {prediction === 1 ? "Likely" : "Unlikely"}
     </span>
@@ -557,11 +793,50 @@ function ConversionBadge({ classification }) {
 
   return (
     <span
-      className={`inline-flex px-3 py-1 rounded-full border text-xs font-semibold ${
-        classes[classification] || classes.Low
-      }`}
+      className={`inline-flex px-3 py-1 rounded-full border text-xs font-semibold ${classes[classification] || classes.Low
+        }`}
     >
       {classification}
     </span>
   );
 }
+
+
+
+function groupRecommendations(leads = []) {
+  const groups = new Map();
+
+  leads.forEach((lead) => {
+    // Use the backend's bucket and recommended action.
+    const bucket = lead.bucket || "Other Recommendations";
+    const recommendedAction =
+      lead.recommended_action ||
+      "Review the lead record and determine the next sales step.";
+
+    // Group by bucket and action so different actions are
+    // never accidentally displayed as one group.
+    const groupKey = `${bucket}::${recommendedAction}`;
+
+    if (!groups.has(groupKey)) {
+      groups.set(groupKey, {
+        bucket,
+        recommended_action: recommendedAction,
+        leads: [],
+      });
+    }
+
+    groups.get(groupKey).leads.push(lead);
+  });
+
+  return Array.from(groups.values())
+    .map((group) => ({
+      ...group,
+      leads: group.leads.sort(
+        (a, b) =>
+          Number(a.lead_score ?? 0) -
+          Number(b.lead_score ?? 0)
+      ),
+    }))
+    .sort((a, b) => b.leads.length - a.leads.length);
+}
+

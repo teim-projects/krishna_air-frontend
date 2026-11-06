@@ -27,35 +27,35 @@ import {
 const BASE_API = import.meta.env.VITE_BASE_API_URL ?? "http://127.0.0.1:8000";
 
 const TABS = [
-  { key: "sales",      label: "Sales Overview" },
-  { key: "leads",      label: "Lead Management" },
-  { key: "customers",  label: "Customer Managemnet" }, // Matches screenshot spelling
-  { key: "followups",  label: "Follow-up Management" },
-  { key: "products",   label: "Product & Service Manag..." },
+  { key: "sales", label: "Sales Overview" },
+  { key: "leads", label: "Lead Management" },
+  { key: "customers", label: "Customer Managemnet" }, // Matches screenshot spelling
+  { key: "followups", label: "Follow-up Management" },
+  { key: "products", label: "Product & Service Manag..." },
   { key: "quotations", label: "Quotation Management" },
-  { key: "invoices",   label: "Invoice Management" },
+  { key: "invoices", label: "Invoice Management" },
   { key: "sales_intelligence", label: "Sales Intelligence" },
 ];
 
 const TAB_ENDPOINT = {
-  sales:      "sales-overview",
-  leads:      "leads",
-  customers:  "customers",
-  followups:  "followups",
-  products:   "products",
+  sales: "sales-overview",
+  leads: "leads",
+  customers: "customers",
+  followups: "followups",
+  products: "products",
   quotations: "quotations",
-  invoices:   "invoices",
+  invoices: "invoices",
   sales_intelligence: "sales-intelligence/lead-scoring",
 };
 
 const TAB_PARAMS = {
-  sales:      ["date_from", "date_to", "product_names"],
-  leads:      ["date_from", "date_to", "lead_status", "lead_type"],
-  customers:  ["date_from", "date_to", "product_names"],
-  followups:  ["date_from", "date_to", "lead_status"],
-  products:   ["product_names"],
+  sales: ["date_from", "date_to", "product_names"],
+  leads: ["date_from", "date_to", "lead_status", "lead_type"],
+  customers: ["date_from", "date_to", "product_names"],
+  followups: ["date_from", "date_to", "lead_status"],
+  products: ["product_names"],
   quotations: ["date_from", "date_to", "product_names"],
-  invoices:   ["date_from", "date_to", "product_names"],
+  invoices: ["date_from", "date_to", "product_names"],
   sales_intelligence: [],
 };
 
@@ -64,7 +64,7 @@ function fmtNum(n) {
   if (n === undefined || n === null) return "0";
   const num = Number(n);
   if (num >= 1_000_000) return (num / 1_000_000).toFixed(2) + "M";
-  if (num >= 1_000)     return (num / 1_000).toFixed(1) + "K";
+  if (num >= 1_000) return (num / 1_000).toFixed(1) + "K";
   return num.toLocaleString();
 }
 
@@ -153,9 +153,9 @@ function SectionHeader({
   }, [showSortMenu]);
 
   const sortOptions = [
-    { key: "x_asc",  label: `By ${xField} - Ascending` },
+    { key: "x_asc", label: `By ${xField} - Ascending` },
     { key: "x_desc", label: `By ${xField} - Descending` },
-    { key: "y_asc",  label: "By Y-Value - Ascending" },
+    { key: "y_asc", label: "By Y-Value - Ascending" },
     { key: "y_desc", label: "By Y-Value - Descending" },
   ];
 
@@ -174,9 +174,8 @@ function SectionHeader({
                 e.stopPropagation();
                 setShowSortMenu((v) => !v);
               }}
-              className={`p-1 rounded transition cursor-pointer flex items-center justify-center ${
-                sortOrder || showSortMenu ? "bg-white/35 text-white shadow-xs" : "hover:bg-white/25 text-white/90 hover:text-white"
-              }`}
+              className={`p-1 rounded transition cursor-pointer flex items-center justify-center ${sortOrder || showSortMenu ? "bg-white/35 text-white shadow-xs" : "hover:bg-white/25 text-white/90 hover:text-white"
+                }`}
               title="Sort"
             >
               <ArrowUpDown className="w-3.5 h-3.5" />
@@ -201,11 +200,10 @@ function SectionHeader({
                           if (onSort) onSort(isSelected ? null : opt.key);
                           setShowSortMenu(false);
                         }}
-                        className={`px-2.5 py-1.5 rounded text-[11.5px] cursor-pointer transition select-none flex items-center justify-between ${
-                          isSelected
-                            ? "bg-blue-600 text-white font-semibold"
-                            : "text-slate-700 hover:bg-slate-100 hover:text-slate-900"
-                        }`}
+                        className={`px-2.5 py-1.5 rounded text-[11.5px] cursor-pointer transition select-none flex items-center justify-between ${isSelected
+                          ? "bg-blue-600 text-white font-semibold"
+                          : "text-slate-700 hover:bg-slate-100 hover:text-slate-900"
+                          }`}
                       >
                         <span className="truncate">{opt.label}</span>
                         {isSelected && <span className="text-[10px] ml-1">✓</span>}
@@ -311,9 +309,8 @@ function ChartCard({
           isExpanded={isExpanded}
         />
         <div
-          className={`p-3.5 md:p-4 flex-1 flex flex-col min-h-0 ${
-            isExpanded ? "overflow-y-auto" : "justify-center"
-          }`}
+          className={`p-3.5 md:p-4 flex-1 flex flex-col min-h-0 ${isExpanded ? "overflow-y-auto" : "justify-center"
+            }`}
         >
           <ChartCardContext.Provider value={{ isExpanded }}>
             {typeof children === "function" ? children({ isExpanded }) : children}
@@ -337,7 +334,7 @@ function Loading() {
 // ─── shared chart defaults ────────────────────────────────────────────────────
 const BASE_CHART = {
   toolbar: { show: false },
-  zoom:    { enabled: false },
+  zoom: { enabled: false },
   fontFamily: "inherit",
 };
 const ZOHO_PALETTE = ["#5b8df6", "#2dd4bf", "#f87171", "#fb923c", "#a855f7", "#06b6d4", "#ec4899", "#10b981", "#facc15"];
@@ -355,11 +352,10 @@ function CheckboxLegend({
 
   return (
     <div
-      className={`flex flex-col gap-1.5 pr-2 text-xs select-none pl-3 border-l border-slate-100 ${
-        isExpanded
-          ? "min-w-[240px] md:min-w-[290px] max-w-[380px]"
-          : "min-w-[145px] max-w-[210px]"
-      }`}
+      className={`flex flex-col gap-1.5 pr-2 text-xs select-none pl-3 border-l border-slate-100 ${isExpanded
+        ? "min-w-[240px] md:min-w-[290px] max-w-[380px]"
+        : "min-w-[145px] max-w-[210px]"
+        }`}
     >
       <div
         onClick={() => onToggleAll && onToggleAll()}
@@ -473,7 +469,7 @@ function CustomerTreemap({ data = [], bannerColor = "#f59e0b", title = "Revenue 
     dataLabels: {
       enabled: true,
       style: { fontSize: "11px", fontWeight: "600", colors: ["#ffffff"] },
-      formatter: function(text, op) {
+      formatter: function (text, op) {
         const val = op.value;
         return [text, Number(val).toFixed(2)];
       },
@@ -1176,7 +1172,7 @@ function TopSellingMaterialTypesChart({ data = [] }) {
                 grid: { strokeDashArray: 3, borderColor: "#f1f5f9" },
                 tooltip: {
                   theme: "light",
-                  custom: function({ series, seriesIndex, dataPointIndex, w }) {
+                  custom: function ({ series, seriesIndex, dataPointIndex, w }) {
                     const name = w.globals.categoryLabels[dataPointIndex] || "";
                     const val = series[seriesIndex][dataPointIndex];
                     return `
@@ -1453,10 +1449,10 @@ function SalesTab({ data }) {
     <div className="space-y-4">
       {/* 5 Centered KPI Cards */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 md:gap-3.5">
-        <KpiCard title="Total Revenue"    value={kpi?.total_revenue}   isCurrency borderColor="border-[#38bdf8]" />
-        <KpiCard title="Total Customer"   value={kpi?.total_customer}  borderColor="border-[#38bdf8]" hasInfo />
-        <KpiCard title="Total Leads"      value={kpi?.total_leads}     borderColor="border-[#f472b6]" />
-        <KpiCard title="Total Invoice"    value={kpi?.total_invoice}   borderColor="border-[#fb923c]" />
+        <KpiCard title="Total Revenue" value={kpi?.total_revenue} isCurrency borderColor="border-[#38bdf8]" />
+        <KpiCard title="Total Customer" value={kpi?.total_customer} borderColor="border-[#38bdf8]" hasInfo />
+        <KpiCard title="Total Leads" value={kpi?.total_leads} borderColor="border-[#f472b6]" />
+        <KpiCard title="Total Invoice" value={kpi?.total_invoice} borderColor="border-[#fb923c]" />
         <KpiCard title="Total Quotations" value={kpi?.total_quotation} borderColor="border-[#fb923c]" />
       </div>
 
@@ -1498,10 +1494,10 @@ function LeadsTab({ data }) {
     <div className="space-y-4">
       {/* 5 Centered KPI Cards */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 md:gap-3.5">
-        <KpiCard title="Total Leads"   value={kpi?.total_leads}   borderColor="border-[#38bdf8]" />
-        <KpiCard title="Open Leads"    value={kpi?.open_leads}    borderColor="border-[#38bdf8]" />
-        <KpiCard title="Closed Leads"  value={kpi?.closed_leads}  borderColor="border-[#f472b6]" />
-        <KpiCard title="Sales Lead"    value={kpi?.sales_leads}   borderColor="border-[#fb923c]" />
+        <KpiCard title="Total Leads" value={kpi?.total_leads} borderColor="border-[#38bdf8]" />
+        <KpiCard title="Open Leads" value={kpi?.open_leads} borderColor="border-[#38bdf8]" />
+        <KpiCard title="Closed Leads" value={kpi?.closed_leads} borderColor="border-[#f472b6]" />
+        <KpiCard title="Sales Lead" value={kpi?.sales_leads} borderColor="border-[#fb923c]" />
         <KpiCard title="Service Leads" value={kpi?.service_leads} borderColor="border-[#fb923c]" />
       </div>
 
@@ -1550,8 +1546,8 @@ function CustomersTab({ data }) {
   const { kpi, revenue_by_customer, customers_by_month, customers_by_quotations } = data;
 
   const revByCustomer = revenue_by_customer || [];
-  const custByMonth   = customers_by_month || [];
-  const custByQuot    = customers_by_quotations || [];
+  const custByMonth = customers_by_month || [];
+  const custByQuot = customers_by_quotations || [];
 
   const custByQuotOptions = {
     chart: {
@@ -1608,8 +1604,8 @@ function CustomersTab({ data }) {
     <div className="space-y-5">
       {/* 4 Centered KPI Cards matching media_1788957503995.jpg */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-3.5">
-        <KpiCard title="Total Customers"  value={kpi?.total_customers}  borderColor="border-[#38bdf8]" />
-        <KpiCard title="Total Sites"      value={kpi?.total_sites}      borderColor="border-[#38bdf8]" />
+        <KpiCard title="Total Customers" value={kpi?.total_customers} borderColor="border-[#38bdf8]" />
+        <KpiCard title="Total Sites" value={kpi?.total_sites} borderColor="border-[#38bdf8]" />
         <KpiCard title="Total Quotations" value={kpi?.total_quotations} borderColor="border-[#f472b6]" />
         <KpiCard title="Customer Revenue" value={kpi?.customer_revenue} isCurrency borderColor="border-[#fb923c]" />
       </div>
@@ -1717,19 +1713,19 @@ function ProductsTab({ data }) {
   const { kpi, revenue_by_ac_type, top_material_types, revenue_by_model, top_variants } = data;
 
   // Use real data from backend — empty array = no records for current filters
-  const acTypeData   = revenue_by_ac_type  || [];
-  const materialData = top_material_types  || [];
-  const modelData    = revenue_by_model    || [];
-  const variantData  = top_variants        || [];
+  const acTypeData = revenue_by_ac_type || [];
+  const materialData = top_material_types || [];
+  const modelData = revenue_by_model || [];
+  const variantData = top_variants || [];
 
   // KPI values directly from backend — null/undefined shows as 0
-  const totalAcTypes    = kpi?.total_ac_types  ?? 0;
-  const totalVariants   = kpi?.total_variants  ?? 0;
-  const totalUnitSold   = kpi?.total_unit_sold !== undefined && kpi?.total_unit_sold !== null
+  const totalAcTypes = kpi?.total_ac_types ?? 0;
+  const totalVariants = kpi?.total_variants ?? 0;
+  const totalUnitSold = kpi?.total_unit_sold !== undefined && kpi?.total_unit_sold !== null
     ? Number(kpi.total_unit_sold).toFixed(2)
     : "0.00";
-  const totalUnitsQuoted = kpi?.units_quoted   ?? 0;
-  const productRevenue   = kpi?.product_revenue ?? 0;
+  const totalUnitsQuoted = kpi?.units_quoted ?? 0;
+  const productRevenue = kpi?.product_revenue ?? 0;
 
   return (
     <div className="space-y-4">
@@ -1787,11 +1783,11 @@ function QuotationsTab({ data }) {
   const { kpi, monthly_trend, customers_by_quotations } = data;
 
   // Use real data from backend — no fallbacks
-  const quotTrend    = monthly_trend            || [];
-  const custQuotData = customers_by_quotations  || [];
+  const quotTrend = monthly_trend || [];
+  const custQuotData = customers_by_quotations || [];
 
   const totalQuotations = kpi?.total_quotations ?? 0;
-  const totalAmount     = kpi?.total_amount     ?? 0;
+  const totalAmount = kpi?.total_amount ?? 0;
 
   return (
     <div className="space-y-4">
@@ -1893,18 +1889,18 @@ function InvoicesTab({ data }) {
   const { kpi, revenue_by_customer, invoice_count_by_month, monthly_revenue } = data;
 
   const revByCustomer = revenue_by_customer || [];
-  const monthlyCount  = invoice_count_by_month || [];
-  const monthlyRev    = monthly_revenue || [];
+  const monthlyCount = invoice_count_by_month || [];
+  const monthlyRev = monthly_revenue || [];
 
   return (
     <div className="space-y-4">
       {/* KPI Cards: Compact width and placed close to each other */}
       <div className="flex flex-wrap items-center gap-3">
         <div className="w-56 sm:w-64">
-          <KpiCard title="Total Invoices"       value={kpi?.total_invoice} borderColor="border-[#38bdf8]" />
+          <KpiCard title="Total Invoices" value={kpi?.total_invoice} borderColor="border-[#38bdf8]" />
         </div>
         <div className="w-56 sm:w-64">
-          <KpiCard title="Total Invoice Amount" value={kpi?.total_amount}  isCurrency borderColor="border-[#fb923c]" />
+          <KpiCard title="Total Invoice Amount" value={kpi?.total_amount} isCurrency borderColor="border-[#fb923c]" />
         </div>
       </div>
 
@@ -1943,20 +1939,20 @@ function InvoicesTab({ data }) {
                   categories: monthlyRev.map(r => r.month),
                   title: { text: "Month & Year ⌄", style: { fontSize: "11px", fontWeight: 500, color: "#64748b" } },
                   labels: { style: { fontSize: "10px", colors: "#64748b" } },
-                axisBorder: { show: true, color: "#e2e8f0" },
-              },
-              yaxis: {
-                title: { text: "Revenue ⌄", style: { fontSize: "11px", fontWeight: 500, color: "#64748b" } },
-                labels: { formatter: v => fmtNum(v), style: { fontSize: "10px", colors: "#64748b" } },
-              },
-              grid: { strokeDashArray: 3, borderColor: "#f1f5f9" },
-              tooltip: { theme: "light", y: { formatter: v => fmtCurrency(v) } },
-              legend: { show: false },
-            }}
-            series={[{ name: "Revenue", data: monthlyRev.map(r => r.revenue) }]}
-          />
-        )}
-      </ChartCard>
+                  axisBorder: { show: true, color: "#e2e8f0" },
+                },
+                yaxis: {
+                  title: { text: "Revenue ⌄", style: { fontSize: "11px", fontWeight: 500, color: "#64748b" } },
+                  labels: { formatter: v => fmtNum(v), style: { fontSize: "10px", colors: "#64748b" } },
+                },
+                grid: { strokeDashArray: 3, borderColor: "#f1f5f9" },
+                tooltip: { theme: "light", y: { formatter: v => fmtCurrency(v) } },
+                legend: { show: false },
+              }}
+              series={[{ name: "Revenue", data: monthlyRev.map(r => r.revenue) }]}
+            />
+          )}
+        </ChartCard>
       </div>
     </div>
   );
@@ -1976,11 +1972,11 @@ function TechnicianDashboard({ userRole, baseApi }) {
       .then(async ([r1, r2]) => {
         const d1 = await r1.json();
         const d2 = await r2.json();
-        const pending   = Array.isArray(d1.results) ? d1.results.length : (Array.isArray(d1) ? d1.length : 0);
+        const pending = Array.isArray(d1.results) ? d1.results.length : (Array.isArray(d1) ? d1.length : 0);
         const completed = Array.isArray(d2) ? d2.length : 0;
         setTechStats({ pending, completed });
       })
-      .catch(() => {});
+      .catch(() => { });
   }, [baseApi]);
 
   const totalJobs = techStats.pending + techStats.completed;
@@ -2014,10 +2010,10 @@ function TechnicianDashboard({ userRole, baseApi }) {
 // ─── FILTER COMPONENTS ────────────────────────────────────────────────────────
 
 function CheckboxDropdown({ label, options, selected, onApply }) {
-  const [open, setOpen]         = useState(false);
-  const [draft, setDraft]       = useState(selected);
-  const [search, setSearch]     = useState("");
-  const ref                     = useRef(null);
+  const [open, setOpen] = useState(false);
+  const [draft, setDraft] = useState(selected);
+  const [search, setSearch] = useState("");
+  const ref = useRef(null);
 
   useEffect(() => { setDraft(selected); }, [selected]);
 
@@ -2029,7 +2025,7 @@ function CheckboxDropdown({ label, options, selected, onApply }) {
   }, [open]);
 
   const allSelected = draft.length === 0 || draft.length === options.length;
-  const filtered    = options.filter(o =>
+  const filtered = options.filter(o =>
     o.label.toLowerCase().includes(search.toLowerCase())
   );
 
@@ -2137,13 +2133,13 @@ function CheckboxDropdown({ label, options, selected, onApply }) {
   );
 }
 
-const MONTH_NAMES = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
-const FULL_MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
-const DAY_NAMES   = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+const MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const FULL_MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const DAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 function miniCalendarDays(year, month) {
   const first = new Date(year, month, 1).getDay();
-  const days  = new Date(year, month + 1, 0).getDate();
+  const days = new Date(year, month + 1, 0).getDate();
   const cells = [];
   for (let i = 0; i < first; i++) cells.push(null);
   for (let d = 1; d <= days; d++) cells.push(d);
@@ -2225,7 +2221,7 @@ function MiniCalendar({ title, value, min, max, onSelect }) {
         {days.map((d, i) => {
           const disabled = isDisabled(d);
           const selected = isSelected(d);
-          const tday     = isToday(d);
+          const tday = isToday(d);
           return (
             <button
               key={i}
@@ -2251,10 +2247,10 @@ function MiniCalendar({ title, value, min, max, onSelect }) {
 }
 
 function DateRangePicker({ dateFrom, dateTo, onApply }) {
-  const [open, setOpen]      = useState(false);
+  const [open, setOpen] = useState(false);
   const [draftFrom, setFrom] = useState(dateFrom);
-  const [draftTo,   setTo]   = useState(dateTo);
-  const ref                  = useRef(null);
+  const [draftTo, setTo] = useState(dateTo);
+  const ref = useRef(null);
 
   useEffect(() => { setFrom(dateFrom); setTo(dateTo); }, [dateFrom, dateTo]);
 
@@ -2350,15 +2346,15 @@ function DateRangePicker({ dateFrom, dateTo, onApply }) {
 // ─── FILTER BAR ───────────────────────────────────────────────────────────────
 
 function FilterBar({ filters, onChange, filterOptions, activeTab }) {
-  const statusOptions  = (filterOptions.lead_statuses || []).map(v => ({ value: v, label: v }));
-  const typeOptions    = (filterOptions.lead_types    || []).map(v => ({ value: v, label: v }));
+  const statusOptions = (filterOptions.lead_statuses || []).map(v => ({ value: v, label: v }));
+  const typeOptions = (filterOptions.lead_types || []).map(v => ({ value: v, label: v }));
   const productOptions = (filterOptions.product_names || []).map(v => ({ value: v, label: v }));
 
   const hasActive =
     filters.lead_status.length > 0 ||
-    filters.lead_type.length   > 0 ||
-    filters.date_from           ||
-    filters.date_to             ||
+    filters.lead_type.length > 0 ||
+    filters.date_from ||
+    filters.date_to ||
     filters.product_names.length > 0;
 
   return (
@@ -2415,29 +2411,29 @@ function FilterBar({ filters, onChange, filterOptions, activeTab }) {
 
 // ─── MAIN DASHBOARD ───────────────────────────────────────────────────────────
 export default function Dashboard() {
-  const baseApi  = import.meta.env.VITE_BASE_API_URL ?? "http://127.0.0.1:8000";
+  const baseApi = import.meta.env.VITE_BASE_API_URL ?? "http://127.0.0.1:8000";
   const { userRole } = useUserRole(baseApi);
   const roleName = userRole?.name?.toLowerCase();
 
-  const [activeTab,    setActiveTab]    = useState("products"); // Default to Product & Service Management
-  const [tabData,      setTabData]      = useState({});
-  const [loading,      setLoading]      = useState(false);
+  const [activeTab, setActiveTab] = useState("products"); // Default to Product & Service Management
+  const [tabData, setTabData] = useState({});
+  const [loading, setLoading] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
-  const dashboardRef   = useRef(null);
+  const dashboardRef = useRef(null);
 
   const [filterOptions, setFilterOptions] = useState({
     lead_statuses: [],
-    lead_types:    [],
-    lead_sources:  [],
+    lead_types: [],
+    lead_sources: [],
     product_names: [],
   });
 
   const [filters, setFilters] = useState({
-    lead_status:   [],
-    lead_type:     [],
-    date_from:     "",
-    date_to:       "",
+    lead_status: [],
+    lead_type: [],
+    date_from: "",
+    date_to: "",
     product_names: [],
   });
 
@@ -2449,7 +2445,7 @@ export default function Dashboard() {
     })
       .then(r => r.ok ? r.json() : null)
       .then(data => { if (data) setFilterOptions(data); })
-      .catch(() => {});
+      .catch(() => { });
   }, [baseApi]);
 
   const handleFilterChange = useCallback((key, value) => {
@@ -2465,12 +2461,12 @@ export default function Dashboard() {
 
   const fetchTab = useCallback(async (tab, currentFilters) => {
     if (tab === "sales_intelligence") return;
-    const token    = localStorage.getItem("access") || localStorage.getItem("token") || "";
+    const token = localStorage.getItem("access") || localStorage.getItem("token") || "";
     const endpoint = TAB_ENDPOINT[tab];
     if (!endpoint) return;
 
     const allowed = TAB_PARAMS[tab] || [];
-    const params  = new URLSearchParams();
+    const params = new URLSearchParams();
 
     if (allowed.includes("lead_status") && currentFilters.lead_status?.length)
       params.set("lead_status", currentFilters.lead_status.join(","));
@@ -2486,7 +2482,7 @@ export default function Dashboard() {
     const url = `${baseApi}/dashboard/${endpoint}/?${params.toString()}`;
     setLoading(true);
     try {
-      const res  = await fetch(url, { headers: { Authorization: `Bearer ${token}` } });
+      const res = await fetch(url, { headers: { Authorization: `Bearer ${token}` } });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const json = await res.json();
       setTabData(prev => ({ ...prev, [tab]: json }));
@@ -2511,10 +2507,10 @@ export default function Dashboard() {
   const toggleFullscreen = () => {
     if (!dashboardRef.current) return;
     if (!document.fullscreenElement) {
-      dashboardRef.current.requestFullscreen().catch(() => {});
+      dashboardRef.current.requestFullscreen().catch(() => { });
       setIsFullscreen(true);
     } else {
-      document.exitFullscreen().catch(() => {});
+      document.exitFullscreen().catch(() => { });
       setIsFullscreen(false);
     }
   };
@@ -2533,24 +2529,23 @@ export default function Dashboard() {
     if (loading && !tabData[activeTab]) return <Loading />;
     const d = tabData[activeTab];
     switch (activeTab) {
-      case "sales":      return <SalesTab      data={d} />;
-      case "leads":      return <LeadsTab      data={d} />;
-      case "customers":  return <CustomersTab  data={d} />;
-      case "followups":  return <FollowupsTab  data={d} />;
-      case "products":   return <ProductsTab   data={d} />;
+      case "sales": return <SalesTab data={d} />;
+      case "leads": return <LeadsTab data={d} />;
+      case "customers": return <CustomersTab data={d} />;
+      case "followups": return <FollowupsTab data={d} />;
+      case "products": return <ProductsTab data={d} />;
       case "quotations": return <QuotationsTab data={d} />;
-      case "invoices":   return <InvoicesTab   data={d} />;
+      case "invoices": return <InvoicesTab data={d} />;
       case "sales_intelligence": return <SalesIntelligence />;
-      default:           return null;
+      default: return null;
     }
   };
 
   return (
     <div
       ref={dashboardRef}
-      className={`flex flex-col h-full w-full bg-[#f8fafc] overflow-y-auto ${
-        isFullscreen ? "p-4 bg-white" : ""
-      }`}
+      className={`flex flex-col h-full w-full bg-[#f8fafc] overflow-y-auto ${isFullscreen ? "p-4 bg-white" : ""
+        }`}
     >
       <div className="flex flex-col w-full max-w-[1550px] mx-auto bg-white rounded-xl shadow-xs border border-slate-200/80 my-1">
         {/* ─── STICKY TOP SECTION (Header + Tabs + Filter bar remain visible when scrolling!) ── */}
@@ -2591,11 +2586,10 @@ export default function Dashboard() {
                   key={tab.key}
                   type="button"
                   onClick={() => setActiveTab(tab.key)}
-                  className={`px-4 py-2.5 text-xs font-semibold border-b-[3px] transition-all whitespace-nowrap cursor-pointer ${
-                    isActive
-                      ? "border-blue-600 text-slate-900 bg-transparent font-bold"
-                      : "border-transparent text-slate-500 hover:text-slate-800 hover:bg-slate-50 font-medium"
-                  }`}
+                  className={`px-4 py-2.5 text-xs font-semibold border-b-[3px] transition-all whitespace-nowrap cursor-pointer ${isActive
+                    ? "border-blue-600 text-slate-900 bg-transparent font-bold"
+                    : "border-transparent text-slate-500 hover:text-slate-800 hover:bg-slate-50 font-medium"
+                    }`}
                 >
                   {tab.label}
                 </button>
