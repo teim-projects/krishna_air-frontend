@@ -1645,12 +1645,79 @@ function CustomersTab({ data }) {
   );
 }
 
+
 function CustomerIntelligenceTab({ data }) {
+  const [customerSearch, setCustomerSearch] = useState("");
+  const [valueFilter, setValueFilter] = useState("All");
+  const [segmentFilter, setSegmentFilter] = useState("All");
+
   if (!data) return <Loading />;
 
   const kpi = data.kpi || {};
   const segments = data.segments || {};
   const customers = data.customers || [];
+
+  const filteredCustomers = customers.filter((customer) => {
+  const name = String(customer.customer || "").toLowerCase();
+  const search = customerSearch.trim().toLowerCase();
+
+  const matchesSearch = name.includes(search);
+  const matchesValue =
+    valueFilter === "All" ||
+    (customer.customer_value || "Unclassified") === valueFilter;
+  const matchesSegment =
+    segmentFilter === "All" ||
+    (customer.segment || "Unclassified") === segmentFilter;
+
+  return matchesSearch && matchesValue && matchesSegment;
+});
+
+const getSuggestedAction = (customer) => {
+  const leads = Number(customer.lead_count || 0);
+  const activeLeads = Number(customer.active_leads || 0);
+  const followups = Number(customer.followup_count || 0);
+  const transactions = Number(customer.transaction_count || 0);
+
+  if (activeLeads > 0 && followups === 0) {
+    return "Schedule lead follow-up";
+  }
+
+  if (leads > 0 && activeLeads === 0 && transactions === 0) {
+    return "Review inactive lead";
+  }
+
+  if (transactions > 0) {
+    return "Review repeat-purchase opportunity";
+  }
+
+  if (leads === 0 && transactions === 0) {
+    return "Explore customer needs";
+  }
+
+  return "Review engagement";
+};
+
+const getValueBadge = (value) => {
+  const styles = {
+    "High Value": "bg-emerald-50 text-emerald-700 ring-emerald-200",
+    "Medium Value": "bg-amber-50 text-amber-700 ring-amber-200",
+    "Low Value": "bg-rose-50 text-rose-700 ring-rose-200",
+  };
+
+  return styles[value] || "bg-slate-100 text-slate-600 ring-slate-200";
+};
+
+const getSegmentBadge = (segment) => {
+  const styles = {
+    Active: "bg-blue-50 text-blue-700 ring-blue-200",
+    "At Risk": "bg-rose-50 text-rose-700 ring-rose-200",
+    "Prospect/New": "bg-violet-50 text-violet-700 ring-violet-200",
+    Unengaged: "bg-slate-100 text-slate-600 ring-slate-200",
+    "High Value": "bg-emerald-50 text-emerald-700 ring-emerald-200",
+  };
+
+  return styles[segment] || "bg-slate-100 text-slate-600 ring-slate-200";
+};
 
   const mlSegmentation = data.ml_segmentation || {};
   const clusterProfiles = mlSegmentation.cluster_profiles || [];
@@ -1742,199 +1809,585 @@ function CustomerIntelligenceTab({ data }) {
       </div>
 
       {/* Segmentation */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 gap-4">
 
-        <ChartCard
-          title="Customer Segmentation"
-          color="#2196f3"
-        >
-          {({ isExpanded }) => (
-            <Chart
-              type="bar"
-              height={isExpanded ? 430 : 300}
-              options={segmentOptions}
-              series={[
-                {
-                  name: "Customers",
-                  data: segmentNames.map(
-                    (segment) => segments[segment] || 0
-                  ),
-                },
-              ]}
-            />
+
+<div className="w-full min-w-0">
+  <ChartCard
+    title="Customer Segmentation"
+    color="#2196f3"
+  >
+  {({ isExpanded }) => {
+    const segmentDescriptions = {
+      "High Value": {
+        meaning: "Customers identified as high value by the current business rules.",
+        action: "Review purchase history and look for relevant repeat-business opportunities.",
+      },
+      Active: {
+        meaning: "Customers showing active engagement in the available CRM records.",
+        action: "Maintain engagement and check whether any follow-ups are due.",
+      },
+      "Prospect/New": {
+        meaning: "Customers who may still be in the lead or acquisition stage.",
+        action: "Review lead status and identify an appropriate next step.",
+      },
+      "At Risk": {
+        meaning: "Customers flagged by the current rules as potentially needing attention.",
+        action: "Check recent activity and confirm whether follow-up is appropriate.",
+      },
+      Unengaged: {
+        meaning: "Customers with limited engagement signals in the available records.",
+        action: "Review contact history before deciding whether outreach is needed.",
+      },
+    };
+
+    const segmentColors = {
+  Active: {
+    card: "bg-green-50 border-green-200",
+    badge: "bg-green-100 text-green-800",
+  },
+  Unengaged: {
+    card: "bg-slate-100 border-slate-300",
+    badge: "bg-slate-200 text-slate-700",
+  },
+  "Prospect/New": {
+    card: "bg-blue-50 border-blue-200",
+    badge: "bg-blue-100 text-blue-800",
+  },
+  "At Risk": {
+    card: "bg-amber-50 border-amber-200",
+    badge: "bg-amber-100 text-amber-800",
+  },
+  "High Value": {
+    card: "bg-purple-50 border-purple-200",
+    badge: "bg-purple-100 text-purple-800",
+  },
+};
+
+    const segmentRows = segmentNames
+      .map((name) => ({
+        name,
+        count: Number(segments[name] || 0),
+        ...(segmentDescriptions[name] || {}),
+      }))
+      .filter((segment) => segment.count > 0)
+      .sort((a, b) => b.count - a.count);
+
+    const attentionSegments = segmentRows.filter(
+      (segment) =>
+        segment.name === "At Risk" ||
+        segment.name === "Unengaged"
+    );
+
+    return (
+      <div className="space-y-4 p-4">
+        <Chart
+          type="bar"
+          height={isExpanded ? 430 : 300}
+          options={segmentOptions}
+          series={[
+            {
+              name: "Customers",
+              data: segmentNames.map(
+                (segment) => segments[segment] || 0
+              ),
+            },
+          ]}
+        />
+
+        <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+          <h4 className="text-sm font-semibold text-slate-800">
+            What these customer groups mean
+          </h4>
+          <p className="mt-1 text-xs leading-5 text-slate-500">
+            Groups are based on the existing customer classification rules.
+            Recommendations are starting points for review, not automatic decisions.
+          </p>
+
+          <div className="mt-3 space-y-3">
+            {segmentRows.length > 0 ? (
+              segmentRows.map((segment) => (
+                <div
+  key={segment.name}
+  className={`rounded-xl border p-4 ${
+  segmentColors[segment.name]?.card ||
+  "bg-white border-slate-200"
+}`}
+>
+  <div className="flex items-center justify-between gap-3">
+    <h5 className="text-sm font-semibold text-slate-800">
+      {segment.name}
+    </h5>
+
+    <span
+      className={`whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold ${
+        segmentColors[segment.name]?.badge ||
+        "bg-slate-100 text-slate-700"
+      }`}
+    >
+      {segment.count}{" "}
+      {segment.count === 1 ? "customer" : "customers"}
+    </span>
+  </div>
+
+  <p className="mt-2 text-sm leading-5 text-slate-600">
+    {segment.meaning}
+  </p>
+
+  <p className="mt-2 text-sm leading-5 text-slate-700">
+    <strong>Suggested next step:</strong>{" "}
+    {segment.action}
+  </p>
+</div>
+              ))
+            ) : (
+              <p className="text-sm text-slate-500">
+                No customer segment counts are currently available.
+              </p>
+            )}
+          </div>
+
+          {attentionSegments.length > 0 && (
+            <div className="mt-4 border-t border-slate-200 pt-3">
+              <h5 className="text-sm font-semibold text-slate-800">
+                Groups worth reviewing
+              </h5>
+              <p className="mt-1 text-sm leading-5 text-slate-600">
+                {attentionSegments
+                  .map(
+                    (segment) =>
+                      `${segment.count} ${
+                        segment.count === 1 ? "customer" : "customers"
+                      } in ${segment.name}`
+                  )
+                  .join(" · ")}
+                . Review the available customer records to determine whether
+                any action is needed.
+              </p>
+            </div>
           )}
-        </ChartCard>
+        </div>
+      </div>
+    );
+  }}
+</ChartCard>
+</div>
 
-        {/* RFM Summary */}
+
+       
+      </div>
+       {/* RFM Customer Value Summary */}
         <ChartCard
           title="RFM Customer Value"
           color="#f59e0b"
         >
-          <div className="p-4 space-y-3">
-            {customers
-              .filter((customer) => customer.rfm)
-              .map((customer) => (
-                <div
-                  key={customer.customer_id}
-                  className="flex items-center justify-between border-b border-slate-100 pb-2"
-                >
-                  <div>
-                    <div className="font-medium text-sm text-slate-700">
-                      {customer.customer}
-                    </div>
-                    <div className="text-xs text-slate-500">
-                      RFM: {customer.rfm.rfm_score}
-                    </div>
-                  </div>
+          {(() => {
+            const rfmCustomers = customers.filter(
+              (customer) => customer.rfm
+            );
 
-                  <div className="text-sm font-semibold text-slate-700">
-                    {customer.customer_value}
+            const valueGroups = [
+              {
+                label: "High Value",
+                count: rfmCustomers.filter(
+                  (customer) => customer.customer_value === "High Value"
+                ).length,
+                color: "bg-emerald-500",
+                cardColor: "border-emerald-200 bg-emerald-50",
+                textColor: "text-emerald-700",
+              },
+              {
+                label: "Medium Value",
+                count: rfmCustomers.filter(
+                  (customer) => customer.customer_value === "Medium Value"
+                ).length,
+                color: "bg-amber-400",
+                cardColor: "border-amber-200 bg-amber-50",
+                textColor: "text-amber-700",
+              },
+              {
+                label: "Low Value",
+                count: rfmCustomers.filter(
+                  (customer) => customer.customer_value === "Low Value"
+                ).length,
+                color: "bg-rose-400",
+                cardColor: "border-rose-200 bg-rose-50",
+                textColor: "text-rose-700",
+              },
+            ];
+
+            const totalRfm = rfmCustomers.length;
+
+            return (
+              <div className="space-y-5 p-4">
+                {/* Coverage summary */}
+                <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
+                  <div>
+                    <p className="text-sm text-slate-600">
+                      Customer value distribution
+                    </p>
+                    <p className="mt-1 text-2xl font-bold text-slate-800">
+                      {totalRfm}
+                      <span className="ml-2 text-sm font-normal text-slate-500">
+                        of {customers.length} customers analyzed
+                      </span>
+                    </p>
                   </div>
+                  <span className="text-xs text-slate-500">
+                    Based on available transaction history
+                  </span>
                 </div>
-              ))}
+
+                {/* Value summary cards */}
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                  {valueGroups.map((group) => (
+                    <div
+                      key={group.label}
+                      className={`rounded-xl border p-3 ${group.cardColor}`}
+                    >
+                      <div className={`text-xs font-medium ${group.textColor}`}>
+                        {group.label}
+                      </div>
+                      <div className={`mt-1 text-2xl font-bold ${group.textColor}`}>
+                        {group.count}
+                      </div>
+                      <div className="mt-1 text-xs text-slate-500">
+                        {totalRfm > 0
+                          ? `${((group.count / totalRfm) * 100).toFixed(0)}% of analyzed`
+                          : "No RFM data"}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Distribution bar */}
+                {totalRfm > 0 && (
+                  <div>
+                    <div className="mb-2 flex h-3 overflow-hidden rounded-full bg-slate-100">
+                      {valueGroups.map((group) => (
+                        group.count > 0 && (
+                          <div
+                            key={group.label}
+                            className={group.color}
+                            style={{
+                              width: `${(group.count / totalRfm) * 100}%`,
+                            }}
+                            title={`${group.label}: ${group.count}`}
+                          />
+                        )
+                      ))}
+                    </div>
+                    <div className="flex flex-wrap gap-x-4 gap-y-2 text-xs text-slate-600">
+                      {valueGroups.map((group) => (
+                        <div key={group.label} className="flex items-center gap-1.5">
+                          <span className={`h-2.5 w-2.5 rounded-full ${group.color}`} />
+                          {group.label}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+
+
+{/* Combined RFM Customer Scores, Insights & Actions */}
+<div className="border-t border-slate-200 pt-4">
+  <h4 className="mb-1 text-sm font-semibold text-slate-800">
+    Customer RFM Insights & Recommended Actions
+  </h4>
+
+  <p className="mb-3 text-xs leading-5 text-slate-500">
+    Insights are relative to customers with invoice history.
+    Validate customer context before acting.
+  </p>
+
+  <div className="space-y-3">
+    {rfmCustomers.length > 0 ? (
+      rfmCustomers.map((customer) => {
+        const rfm = customer.rfm;
+        const rScore = Number(rfm.R);
+        const fScore = Number(rfm.F);
+        const mScore = Number(rfm.M);
+        const recency = Number(rfm.recency);
+
+        const valueStyle = {
+          "High Value": "bg-emerald-50 text-emerald-700",
+          "Medium Value": "bg-amber-50 text-amber-700",
+          "Low Value": "bg-rose-50 text-rose-700",
+        };
+
+        let insight =
+          "Review purchase history and customer needs.";
+        let action =
+          "Verify the customer's requirements before planning follow-up.";
+        let style = "border-slate-200 bg-slate-50";
+
+        if (rScore >= 4 && fScore >= 4 && mScore >= 4) {
+          insight =
+            "Recent purchases, frequent transactions, and strong spend relative to this dataset.";
+          action =
+            "Prioritize retention and assess relevant repeat-purchase opportunities.";
+          style = "border-emerald-200 bg-emerald-50";
+        } else if (fScore <= 3 && mScore >= 4) {
+          insight =
+            "High spend relative to this dataset, but limited transaction frequency.";
+          action =
+            "Review order history and assess suitable repeat-purchase opportunities.";
+          style = "border-blue-200 bg-blue-50";
+        } else if (rScore >= 4 && fScore <= 3) {
+          insight =
+            "The latest purchase is relatively recent, but repeat-purchase history is limited.";
+          action =
+            "Maintain engagement and assess whether complementary services are relevant.";
+          style = "border-blue-200 bg-blue-50";
+        } else if (rScore <= 3 && recency > 90) {
+          insight =
+            `The latest purchase was ${recency} days ago, making it less recent relative to the customers analyzed.`;
+          action =
+            "Review the last transaction and confirm whether follow-up is appropriate.";
+          style = "border-amber-200 bg-amber-50";
+        }
+
+        return (
+          <div
+            key={customer.customer_id}
+            className={`rounded-xl border p-4 ${style}`}
+          >
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+              <div className="min-w-0">
+                <h5 className="text-sm font-semibold text-slate-800">
+                  {customer.customer}
+                </h5>
+                <p className="mt-1 text-xs text-slate-600">
+                  RFM Score: {rfm.rfm_score}
+                  {" · "}R: {rfm.R}
+                  {" · "}F: {rfm.F}
+                  {" · "}M: {rfm.M}
+                </p>
+              </div>
+
+              <span
+                className={`w-fit whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold ${
+                  valueStyle[customer.customer_value] ||
+                  "bg-slate-100 text-slate-600"
+                }`}
+              >
+                {customer.customer_value || "Unclassified"}
+              </span>
+            </div>
+
+            <p className="mt-3 text-sm leading-5 text-slate-700">
+              <strong>Insight:</strong> {insight}
+            </p>
+
+            <p className="mt-2 text-sm leading-5 text-slate-700">
+              <strong>Suggested action:</strong> {action}
+            </p>
           </div>
+        );
+      })
+    ) : (
+      <p className="rounded-lg bg-slate-50 p-4 text-sm text-slate-500">
+        RFM insights will appear when transaction data is available.
+      </p>
+    )}
+  </div>
+</div>
+              </div>
+            );
+          })()}
         </ChartCard>
 
+        
+
+
+{/* Week 3 — ML Customer Segmentation */}
+<ChartCard
+  title="ML Customer Segmentation"
+  color="#0ea5e9"
+>
+  <div className="space-y-4 p-4">
+
+    <p className="text-sm leading-5 text-slate-600">
+      Identifies patterns across customer records to complement the
+      existing business categories. Use these results to explore
+      customer activity, not as automatic business decisions.
+    </p>
+
+    {/* Summary Cards */}
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+      <div className="rounded-xl border border-blue-200 bg-blue-50 p-4">
+        <p className="text-xs font-medium text-blue-700">
+          Groups Identified
+        </p>
+        <p className="mt-1 text-2xl font-semibold text-blue-900">
+          {mlSegmentation.selected_k ?? "—"}
+        </p>
       </div>
 
-      {/* Week 3 — ML Customer Segmentation */}
-      <ChartCard
-        title="ML Customer Segmentation"
-        color="#0ea5e9"
-      >
-        <div className="p-4 space-y-5">
+      <div className="rounded-xl border border-green-200 bg-green-50 p-4">
+        <p className="text-xs font-medium text-green-700">
+          Customers Analyzed
+        </p>
+        <p className="mt-1 text-2xl font-semibold text-green-900">
+          {mlSegmentation.customer_count ?? customers.length}
+        </p>
+      </div>
+    </div>
 
-          {/* ML Summary */}
-          <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+    {/* Compact Group Comparison */}
+    <div>
+      <h4 className="mb-1 text-sm font-semibold text-slate-800">
+        Customer Group Comparison
+      </h4>
+      <p className="mb-3 text-xs text-slate-500">
+        Average activity and recorded revenue for each group.
+      </p>
 
-            <div className="rounded-lg border border-slate-100 bg-slate-50 p-3">
-              <div className="text-xs text-slate-500">
-                Selected Clusters
+      {clusterProfiles.length > 0 ? (
+        <div className="space-y-3">
+          {clusterProfiles.map((cluster, index) => {
+            const colors = [
+              "border-blue-200 bg-blue-50",
+              "border-green-200 bg-green-50",
+              "border-purple-200 bg-purple-50",
+              "border-amber-200 bg-amber-50",
+              "border-pink-200 bg-pink-50",
+              "border-teal-200 bg-teal-50",
+            ];
+
+            return (
+              <div
+                key={cluster.cluster}
+                className={`rounded-xl border p-4 ${
+                  colors[index % colors.length]
+                }`}
+              >
+                <div className="flex items-center justify-between gap-3">
+                  <h5 className="text-sm font-semibold text-slate-800">
+                    {cluster.cluster_name || `Group ${cluster.cluster}`}
+                  </h5>
+                  <span className="rounded-full bg-white px-3 py-1 text-xs font-semibold text-slate-700">
+                    {cluster.customer_count}{" "}
+                    {cluster.customer_count === 1
+                      ? "customer"
+                      : "customers"}
+                  </span>
+                </div>
+
+                <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
+                  <div className="rounded-lg bg-white/80 p-3">
+                    <p className="text-xs text-slate-500">
+                      Avg. Leads
+                    </p>
+                    <p className="mt-1 font-semibold text-slate-800">
+                      {cluster.avg_lead_count ?? "—"}
+                    </p>
+                  </div>
+
+                  <div className="rounded-lg bg-white/80 p-3">
+                    <p className="text-xs text-slate-500">
+                      Avg. Follow-ups
+                    </p>
+                    <p className="mt-1 font-semibold text-slate-800">
+                      {cluster.avg_followup_count ?? "—"}
+                    </p>
+                  </div>
+
+                  <div className="col-span-2 rounded-lg bg-white/80 p-3 sm:col-span-1">
+                    <p className="text-xs text-slate-500">
+                      Avg. Recorded Revenue
+                    </p>
+                    <p className="mt-1 font-semibold text-slate-800">
+                      ₹{Number(
+                        cluster.avg_revenue || 0
+                      ).toLocaleString("en-IN", {
+                        maximumFractionDigits: 2,
+                      })}
+                    </p>
+                  </div>
+                </div>
               </div>
-              <div className="text-xl font-semibold text-slate-700">
-                {mlSegmentation.selected_k || "—"}
-              </div>
+            );
+          })}
+        </div>
+      ) : (
+        <p className="text-sm text-slate-500">
+          Customer group results are not available yet.
+        </p>
+      )}
+    </div>
+
+    {/* Optional Details */}
+    <details className="rounded-xl border border-slate-200 bg-white">
+      <summary className="cursor-pointer p-4 text-sm font-semibold text-slate-700">
+        View detailed ML comparison
+      </summary>
+
+      <div className="space-y-4 border-t border-slate-200 p-4">
+        <div>
+          <h4 className="mb-2 text-sm font-semibold text-slate-800">
+            Additional CRM Measures
+          </h4>
+          <p className="text-sm text-slate-600">
+            Average active leads:{" "}
+            {clusterProfiles.length > 0
+              ? "Shown below for each group."
+              : "Not available."}
+          </p>
+
+          {clusterProfiles.length > 0 && (
+            <div className="mt-3 space-y-2">
+              {clusterProfiles.map((cluster) => (
+                <div
+                  key={cluster.cluster}
+                  className="rounded-lg bg-slate-50 p-3 text-sm"
+                >
+                  <p className="font-medium text-slate-700">
+                    {cluster.cluster_name || `Group ${cluster.cluster}`}
+                  </p>
+                  <p className="mt-1 text-slate-600">
+                    Average active leads:{" "}
+                    {cluster.avg_active_leads ?? "—"}
+                  </p>
+                  <p className="text-slate-600">
+                    Average transactions:{" "}
+                    {cluster.avg_transaction_count ?? "—"}
+                  </p>
+                </div>
+              ))}
             </div>
+          )}
+        </div>
 
-            <div className="rounded-lg border border-slate-100 bg-slate-50 p-3">
-              <div className="text-xs text-slate-500">
-                Customers Analyzed
-              </div>
-              <div className="text-xl font-semibold text-slate-700">
-                {mlSegmentation.customer_count || customers.length}
-              </div>
-            </div>
+        <div>
+          <h4 className="mb-2 text-sm font-semibold text-slate-800">
+            Comparison with Existing Business Categories
+          </h4>
+          <p className="mb-3 text-xs leading-5 text-slate-500">
+            Alignment indicates agreement with the most common existing
+            category within each group. It is not a measure of ML accuracy.
+          </p>
 
-            <div className="rounded-lg border border-slate-100 bg-slate-50 p-3">
-              <div className="text-xs text-slate-500">
-                Features Used
-              </div>
-              <div className="text-xl font-semibold text-slate-700">
-                {mlSegmentation.feature_names?.length || "—"}
-              </div>
-            </div>
-
-          </div>
-
-          {/* Cluster Profiles */}
-          <div>
-            <h4 className="text-sm font-semibold text-slate-700 mb-3">
-              Cluster Profiles
-            </h4>
-
+          {ruleMlComparison.length > 0 ? (
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-slate-200 text-left">
                     <th className="px-3 py-2 font-semibold text-slate-600">
-                      Cluster
+                      Group
                     </th>
                     <th className="px-3 py-2 font-semibold text-slate-600">
                       Customers
                     </th>
                     <th className="px-3 py-2 font-semibold text-slate-600">
-                      Avg Leads
-                    </th>
-                    <th className="px-3 py-2 font-semibold text-slate-600">
-                      Avg Active Leads
-                    </th>
-                    <th className="px-3 py-2 font-semibold text-slate-600">
-                      Avg Follow-ups
-                    </th>
-                    <th className="px-3 py-2 font-semibold text-slate-600">
-                      Avg Transactions
-                    </th>
-                    <th className="px-3 py-2 font-semibold text-slate-600">
-                      Avg Revenue
-                    </th>
-                  </tr>
-                </thead>
-
-                <tbody>
-                  {clusterProfiles.map((cluster) => (
-                    <tr
-                      key={cluster.cluster}
-                      className="border-b border-slate-100"
-                    >
-                      <td className="px-3 py-2 font-medium text-slate-700">
-                        Cluster {cluster.cluster}
-                      </td>
-
-                      <td className="px-3 py-2">
-                        {cluster.customer_count}
-                      </td>
-
-                      <td className="px-3 py-2">
-                        {cluster.avg_lead_count}
-                      </td>
-
-                      <td className="px-3 py-2">
-                        {cluster.avg_active_leads}
-                      </td>
-
-                      <td className="px-3 py-2">
-                        {cluster.avg_followup_count}
-                      </td>
-
-                      <td className="px-3 py-2">
-                        {cluster.avg_transaction_count}
-                      </td>
-
-                      <td className="px-3 py-2">
-                        ₹{Number(cluster.avg_revenue || 0).toLocaleString("en-IN")}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-          {/* Rule-Based vs ML Comparison */}
-          <div>
-            <h4 className="text-sm font-semibold text-slate-700 mb-3">
-              Rule-Based vs ML Segmentation
-            </h4>
-
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b border-slate-200 text-left">
-                    <th className="px-3 py-2 font-semibold text-slate-600">
-                      Cluster
-                    </th>
-                    <th className="px-3 py-2 font-semibold text-slate-600">
-                      Customers
-                    </th>
-                    <th className="px-3 py-2 font-semibold text-slate-600">
-                      Dominant Rule Segment
+                      Most Common Category
                     </th>
                     <th className="px-3 py-2 font-semibold text-slate-600">
                       Alignment
                     </th>
                   </tr>
                 </thead>
-
                 <tbody>
                   {ruleMlComparison.map((item) => (
                     <tr
@@ -1942,100 +2395,204 @@ function CustomerIntelligenceTab({ data }) {
                       className="border-b border-slate-100"
                     >
                       <td className="px-3 py-2 font-medium text-slate-700">
-                        Cluster {item.cluster}
+                        {item.cluster_name || `Group ${item.cluster}`}
                       </td>
-
                       <td className="px-3 py-2">
                         {item.customer_count}
                       </td>
-
                       <td className="px-3 py-2">
-                        {item.dominant_rule_segment}
+                        {item.dominant_rule_segment || "Not available"}
                       </td>
-
                       <td className="px-3 py-2 font-medium">
-                        {item.alignment_percentage}%
+                        {item.alignment_percentage ?? "—"}%
                       </td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
-          </div>
-
+          ) : (
+            <p className="text-sm text-slate-500">
+              Comparison results are not available yet.
+            </p>
+          )}
         </div>
-      </ChartCard>
+
+        <p className="text-xs text-slate-500">
+          CRM data measures used:{" "}
+          {mlSegmentation.feature_names?.length ?? "—"}
+        </p>
+      </div>
+    </details>
+
+  </div>
+</ChartCard>
+
 
       {/* Customer Intelligence Table */}
-      <ChartCard
-        title="Customer Intelligence"
-        color="#8b5cf6"
-      >
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-slate-200 text-left">
-                <th className="px-4 py-3 font-semibold text-slate-600">
-                  Customer
-                </th>
-                <th className="px-4 py-3 font-semibold text-slate-600">
-                  Leads
-                </th>
-                <th className="px-4 py-3 font-semibold text-slate-600">
-                  Active Leads
-                </th>
-                <th className="px-4 py-3 font-semibold text-slate-600">
-                  Follow-ups
-                </th>
-                <th className="px-4 py-3 font-semibold text-slate-600">
-                  Transactions
-                </th>
-                <th className="px-4 py-3 font-semibold text-slate-600">
-                  Customer Value
-                </th>
-                <th className="px-4 py-3 font-semibold text-slate-600">
-                  Segment
-                </th>
-              </tr>
-            </thead>
+      <ChartCard title="Customer Intelligence" color="#7c3aed">
+        <div className="space-y-4 p-4">
+          <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+            <div>
+              <h4 className="text-sm font-semibold text-slate-800">
+                Customer directory
+              </h4>
+              <p className="mt-1 text-xs text-slate-500">
+                Showing {filteredCustomers.length} of {customers.length} customers
+              </p>
+            </div>
 
-            <tbody>
-              {customers.map((customer) => (
-                <tr
-                  key={customer.customer_id}
-                  className="border-b border-slate-100 hover:bg-slate-50"
-                >
-                  <td className="px-4 py-3 font-medium text-slate-700">
-                    {customer.customer}
-                  </td>
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                <input
+                  type="text"
+                  value={customerSearch}
+                  onChange={(e) => setCustomerSearch(e.target.value)}
+                  placeholder="Search customers..."
+                  className="w-full rounded-lg border border-slate-200 bg-white py-2 pl-9 pr-3 text-sm outline-none transition focus:border-violet-400 focus:ring-2 focus:ring-violet-100"
+                />
+              </div>
 
-                  <td className="px-4 py-3">
-                    {customer.lead_count}
-                  </td>
+              <select
+                value={valueFilter}
+                onChange={(e) => setValueFilter(e.target.value)}
+                className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none focus:border-violet-400"
+              >
+                <option value="All">All customer values</option>
+                <option value="High Value">High Value</option>
+                <option value="Medium Value">Medium Value</option>
+                <option value="Low Value">Low Value</option>
+                <option value="Unclassified">Unclassified</option>
+              </select>
 
-                  <td className="px-4 py-3">
-                    {customer.active_leads}
-                  </td>
+              <select
+                value={segmentFilter}
+                onChange={(e) => setSegmentFilter(e.target.value)}
+                className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none focus:border-violet-400"
+              >
+                <option value="All">All behavioral segments</option>
+                <option value="Active">Active</option>
+                <option value="At Risk">At Risk</option>
+                <option value="Prospect/New">Prospect/New</option>
+                <option value="Unengaged">Unengaged</option>
+                <option value="High Value">High Value</option>
+                <option value="Unclassified">Unclassified</option>
+              </select>
+            </div>
+          </div>
 
-                  <td className="px-4 py-3">
-                    {customer.followup_count}
-                  </td>
-
-                  <td className="px-4 py-3">
-                    {customer.transaction_count}
-                  </td>
-
-                  <td className="px-4 py-3">
-                    {customer.customer_value || "—"}
-                  </td>
-
-                  <td className="px-4 py-3 font-medium">
-                    {customer.segment}
-                  </td>
+          <div className="overflow-x-auto rounded-xl border border-slate-200">
+            <table className="w-full min-w-[1050px] text-sm">
+              <thead className="bg-slate-50">
+                <tr className="text-left">
+                  {[
+                    "Customer",
+                    "Leads",
+                    "Active Leads",
+                    "Follow-ups",
+                    "Invoices",
+                    "Customer Value",
+                    "Behavioral Segment",
+                    "Suggested Action",
+                  ].map((heading) => (
+                    <th
+                      key={heading}
+                      className="whitespace-nowrap border-b border-slate-200 px-4 py-3 text-xs font-semibold uppercase tracking-wide text-slate-500"
+                    >
+                      {heading}
+                    </th>
+                  ))}
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+
+              <tbody className="divide-y divide-slate-100">
+                {filteredCustomers.map((customer) => (
+                  <tr
+                    key={customer.customer_id}
+                    className="transition-colors hover:bg-violet-50/40"
+                  >
+                    <td className="px-4 py-3 font-medium text-slate-800">
+                      {customer.customer}
+                    </td>
+
+                    <td className="px-4 py-3 tabular-nums text-slate-600">
+                      {customer.lead_count ?? 0}
+                    </td>
+
+                    <td className="px-4 py-3 tabular-nums text-slate-600">
+                      {customer.active_leads ?? 0}
+                    </td>
+
+                    <td className="px-4 py-3 tabular-nums text-slate-600">
+                      {customer.followup_count ?? 0}
+                    </td>
+
+                    <td className="px-4 py-3 tabular-nums text-slate-600">
+                      {customer.transaction_count ?? 0}
+                    </td>
+
+                    <td className="px-4 py-3">
+                      <span
+                        className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset ${getValueBadge(customer.customer_value)}`}
+                      >
+                        {customer.customer_value || "Unclassified"}
+                      </span>
+                    </td>
+
+                    <td className="px-4 py-3">
+                      <span
+                        className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset ${getSegmentBadge(customer.segment)}`}
+                      >
+                        {customer.segment || "Unclassified"}
+                      </span>
+                    </td>
+
+                    
+<td className="max-w-[260px] px-4 py-3 text-xs leading-5 text-slate-600">
+  <div className="font-medium text-slate-800">
+    {customer.recommended_action || getSuggestedAction(customer)}
+  </div>
+
+  {customer.priority && (
+    <div className="mt-1">
+      <span
+        className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+          customer.priority === "High"
+            ? "bg-red-100 text-red-700"
+            : customer.priority === "Medium"
+            ? "bg-amber-100 text-amber-700"
+            : "bg-slate-100 text-slate-600"
+        }`}
+      >
+        {customer.priority} Priority
+      </span>
+    </div>
+  )}
+
+  {customer.recommendation_reason && (
+    <p className="mt-1 text-slate-500">
+      {customer.recommendation_reason}
+    </p>
+  )}
+</td>
+
+                  </tr>
+                ))}
+
+                {filteredCustomers.length === 0 && (
+                  <tr>
+                    <td
+                      colSpan={8}
+                      className="px-4 py-10 text-center text-sm text-slate-500"
+                    >
+                      No customers match the selected filters.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
         </div>
       </ChartCard>
 
@@ -2078,7 +2635,7 @@ function FollowupsTab({ data }) {
       </div>
 
       {/* 2 Charts side by side */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 gap-4">
         {/* Left: Follow-up Status with Amber Header & Inverted Trapezoid Funnel */}
         <ChartCard title="Follow-up Status" color="#f59e0b">
           {({ isExpanded }) => (
