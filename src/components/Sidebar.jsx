@@ -9,10 +9,11 @@ import { useUserRole } from "../hooks/useAuth";
 const allItems = [
   // OVERVIEW -> Home
   { key: "home", label: "Dashboard", icon: HomeIcon, path: "/dashboard", docType: null, section: "overview" },
-
+  { key: "customer_intelligence", label: "Customer Intelligence", icon: AnalyticsIcon, path: "/customer-intelligence", docType: null, section: "customer_intelligence" },
   // SALES -> Enquiries, Quotation, Contact, Item Master
   { key: "leads", label: "Lead Management", icon: TargetIcon, path: "/leads", docType: "Lead", section: "sales" },
   { key: "quotes", label: "Quotation", icon: QuoteIcon, path: "/quotation", docType: "Quotation", section: "sales" },
+{ key: "quote_prediction", label: "Quote Conversion Prediction", icon: TargetIcon, path: "/quote-prediction", docType: null, section: "sales" },
   { key: "contacts", label: "Customer", icon: UserIcon, path: "/customer", docType: "Customer", section: "sales" },
   { key: "item_master", label: "Product Master", icon: BoxIcon, path: "/item_master", docType: "Item Master", section: "sales" },
 
@@ -31,6 +32,7 @@ const allItems = [
 
 const SECTION_CONFIG = [
   { key: "overview", title: "Overview" },
+  { key: "customer_intelligence", title: "Customer Intelligence" },
   { key: "sales", title: "Sales" },
   { key: "operation", title: "Operation" },
   { key: "user_management", title: "User Management" },
@@ -63,6 +65,7 @@ export default function Sidebar() {
     if (roleName === 'technician') {
       return [
         { key: "home", label: "Home", icon: HomeIcon, path: "/dashboard", docType: null, section: "overview" },
+        { key: "customer_intelligence", label: "Customer Intelligence", icon: AnalyticsIcon, path: "/customer-intelligence", docType: null, section: "customer_intelligence" },
         { key: "work_list", label: "Work List", icon: ListIcon, path: "/accounts?tab=work_history", docType: "Work History", section: "operation" },
         { key: "completed_work_list", label: "Completed Work List", icon: CheckIcon, path: "/accounts?tab=completed_work", docType: "Completed Work", section: "operation" },
       ].filter(item => !item.docType || hasAnyPermission(item.docType));
@@ -245,3 +248,22 @@ function TemplateIcon(props) {
   );
 }
 
+function AnalyticsIcon(props) {
+  return (
+    <svg {...props} viewBox="0 0 24 24" fill="none">
+      <path
+        d="M3 3v18h18"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+      />
+      <path
+        d="M7 14l4-4 3 3 6-7"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}

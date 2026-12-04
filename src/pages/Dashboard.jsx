@@ -34,17 +34,19 @@ const TABS = [
   { key: "products",   label: "Product & Service Manag..." },
   { key: "quotations", label: "Quotation Management" },
   { key: "invoices",   label: "Invoice Management" },
+  { key: "marketing",  label: "Marketing Intelligence" },
 ];
 
+
 const TAB_ENDPOINT = {
-  sales:              "sales-overview",
-  leads:              "leads",
-  customers:          "customers",
+  sales: "sales-overview",
+  leads: "leads",
+  customers: "customers",
   customerIntelligence: "customer-intelligence",
-  followups:          "followups",
-  products:           "products",
-  quotations:         "quotations",
-  invoices:           "invoices",
+  followups: "followups",
+  products: "products",
+  quotations: "quotations",
+  invoices: "invoices",
 };
 
 const TAB_PARAMS = {
@@ -55,6 +57,7 @@ const TAB_PARAMS = {
   products:   ["product_names"],
   quotations: ["date_from", "date_to", "product_names"],
   invoices:   ["date_from", "date_to", "product_names"],
+  marketing:  ["date_from", "date_to", "lead_status", "lead_type"],
 };
 
 // ─── small helpers ─────────────────────────────────────────────────────────────
@@ -3366,6 +3369,639 @@ function FilterBar({ filters, onChange, filterOptions, activeTab }) {
   );
 }
 
+const CampaignAttribution = () => {
+  const [result, setResult] = useState(null);
+  const [model, setModel] = useState("first_touch");
+  const [customerId, setCustomerId] = useState("C001");
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    let active = true;
+
+    fetch(`${BASE_API}/dashboard/campaign-attribution-demo/`)
+      .then((response) => {
+        if (!response.ok) {
+          throw new Error(`API returned ${response.status}`);
+        }
+        return response.json();
+      })
+      .then((data) => {
+        if (data.error) throw new Error(data.error);
+        if (active) setResult(data);
+      })
+      .catch((err) => {
+        if (active) setError(err.message || "Unable to load attribution data.");
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  if (loading) {
+    return <div className="rounded-xl border bg-white p-5">Loading campaign attribution...</div>;
+  }
+
+  if (error || !result) {
+    return (
+      <div className="rounded-xl border border-red-200 bg-red-50 p-5 text-red-700">
+        Could not load attribution data: {error || "No data returned"}
+      </div>
+    );
+  }
+
+  const channels = result.channel_summary || [];
+  const journeys = result.journeys || [];
+  const selectedJourney = journeys.find(
+    (journey) => journey.customer_id === customerId
+  );
+  const modelLabels = {
+    first_touch: "First-touch",
+    last_touch: "Last-touch",
+    linear: "Linear",
+  };
+  const totalCredit = result.model_totals?.[model] ?? 0;
+  const maxCredit = Math.max(
+    1,
+    ...channels.map((channel) => Number(channel[model] || 0))
+  );
+
+  return (
+    <section className="space-y-6">
+      <div className="rounded-xl border border-amber-300 bg-amber-50 p-4">
+        <p className="font-semibold text-amber-900">
+          Synthetic demonstration data
+        </p>
+        <p className="mt-1 text-sm text-amber-800">
+          These customer journeys are simulated for demonstration. They do not
+          represent actual company marketing performance or prove causal impact.
+        </p>
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+        <div className="rounded-xl border bg-white p-5 shadow-sm">
+          <p className="text-sm text-gray-500">Customer journeys</p>
+          <p className="mt-2 text-2xl font-bold">{journeys.length}</p>
+        </div>
+        <div className="rounded-xl border bg-white p-5 shadow-sm">
+          <p className="text-sm text-gray-500">Attributed conversions</p>
+          <p className="mt-2 text-2xl font-bold">
+            {result.converted_customers_attributed ?? 0}
+          </p>
+        </div>
+        <div className="rounded-xl border bg-white p-5 shadow-sm">
+          <p className="text-sm text-gray-500">Credit under selected model</p>
+          <p className="mt-2 text-2xl font-bold">{totalCredit.toFixed(2)}</p>
+          <p className="mt-1 text-xs text-gray-500">
+            {modelLabels[model]} attribution
+          </p>
+        </div>
+      </div>
+
+      <div className="rounded-xl border bg-white p-5 shadow-sm">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h3 className="text-lg font-semibold">Channel Attribution</h3>
+            <p className="text-sm text-gray-500">
+              Compare how each model distributes conversion credit.
+            </p>
+          </div>
+          <select
+            className="rounded-lg border px-3 py-2"
+            value={model}
+            onChange={(event) => setModel(event.target.value)}
+          >
+            <option value="first_touch">First-touch</option>
+            <option value="last_touch">Last-touch</option>
+            <option value="linear">Linear</option>
+          </select>
+        </div>
+
+        <div className="mt-5 space-y-4">
+          {channels.map((channel) => {
+            const value = Number(channel[model] || 0);
+            return (
+              <div key={channel.channel}>
+                <div className="mb-1 flex justify-between gap-3 text-sm">
+                  <span className="font-medium">{channel.channel}</span>
+                  <span>{value.toFixed(2)} credits</span>
+                </div>
+                <div className="h-3 overflow-hidden rounded-full bg-gray-100">
+                  <div
+                    className="h-full rounded-full bg-blue-600"
+                    style={{ width: `${(value / maxCredit) * 100}%` }}
+                  />
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        <div className="mt-6 overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="border-b text-left text-gray-500">
+                <th className="px-3 py-3">Channel</th>
+                <th className="px-3 py-3 text-right">First-touch</th>
+                <th className="px-3 py-3 text-right">Last-touch</th>
+                <th className="px-3 py-3 text-right">Linear</th>
+              </tr>
+            </thead>
+            <tbody>
+              {channels.map((channel) => (
+                <tr key={channel.channel} className="border-b">
+                  <td className="px-3 py-3 font-medium">{channel.channel}</td>
+                  <td className="px-3 py-3 text-right">
+                    {Number(channel.first_touch).toFixed(2)}
+                  </td>
+                  <td className="px-3 py-3 text-right">
+                    {Number(channel.last_touch).toFixed(2)}
+                  </td>
+                  <td className="px-3 py-3 text-right">
+                    {Number(channel.linear).toFixed(2)}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div className="rounded-xl border bg-white p-5 shadow-sm">
+        <h3 className="text-lg font-semibold">Customer Journey Explorer</h3>
+        <p className="mt-1 text-sm text-gray-500">
+          Explore the synthetic touchpoints for an individual customer.
+        </p>
+
+        <select
+          className="mt-4 rounded-lg border px-3 py-2"
+          value={customerId}
+          onChange={(event) => setCustomerId(event.target.value)}
+        >
+          {journeys.map((journey) => (
+            <option key={journey.customer_id} value={journey.customer_id}>
+              {journey.customer_id}
+            </option>
+          ))}
+        </select>
+
+        {selectedJourney && (
+          <div className="mt-4 space-y-3">
+            <p className="text-sm">
+              Conversion status:{" "}
+              <strong>
+                {selectedJourney.converted ? "Converted" : "Not converted"}
+              </strong>
+            </p>
+            {selectedJourney.touchpoints.map((touchpoint, index) => (
+              <div
+                key={`${touchpoint.touchpoint_date}-${index}`}
+                className="flex items-center gap-3 rounded-lg bg-gray-50 p-3"
+              >
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-blue-100 text-sm font-semibold text-blue-700">
+                  {index + 1}
+                </div>
+                <div>
+                  <p className="font-medium">{touchpoint.channel}</p>
+                  <p className="text-sm text-gray-500">
+                    {touchpoint.touchpoint_date}
+                  </p>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <div className="rounded-xl border bg-white p-5 shadow-sm">
+        <h3 className="text-lg font-semibold">Attribution Insights</h3>
+        <div className="mt-3 space-y-3">
+          {(result.insights || []).map((insight) => (
+            <div key={insight.model} className="rounded-lg bg-gray-50 p-3">
+              <p className="text-sm font-semibold">
+                {modelLabels[insight.model] || insight.model}
+              </p>
+              <p className="mt-1 text-sm text-gray-600">{insight.message}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+};
+
+const MarketingIntelligenceTab = ({ data }) => {
+  const marketing = data || {};
+
+  return (
+    <div className="space-y-6">
+
+      {/* KPI Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+
+        <div className="bg-white rounded-xl p-5 shadow-sm border">
+          <p className="text-sm text-gray-500">Total Leads</p>
+          <h3 className="text-2xl font-bold mt-2">
+            {marketing.total_leads ?? 0}
+          </h3>
+        </div>
+
+        <div className="bg-white rounded-xl p-5 shadow-sm border">
+          <p className="text-sm text-gray-500">Qualified Leads</p>
+          <h3 className="text-2xl font-bold mt-2">
+            {marketing.qualified_leads ?? 0}
+          </h3>
+        </div>
+
+        <div className="bg-white rounded-xl p-5 shadow-sm border">
+          <p className="text-sm text-gray-500">Qualification Rate</p>
+          <h3 className="text-2xl font-bold mt-2">
+            {marketing.qualification_rate ?? 0}%
+          </h3>
+        </div>
+
+        <div className="bg-white rounded-xl p-5 shadow-sm border">
+          <p className="text-sm text-gray-500">Follow-up Rate</p>
+          <h3 className="text-2xl font-bold mt-2">
+            {marketing.followup_rate ?? 0}%
+          </h3>
+        </div>
+
+        <div className="bg-white rounded-xl p-5 shadow-sm border">
+          <p className="text-sm text-gray-500">Quotation Rate</p>
+          <h3 className="text-2xl font-bold mt-2">
+            {marketing.quotation_rate ?? 0}%
+          </h3>
+        </div>
+
+        <div className="bg-white rounded-xl p-5 shadow-sm border">
+          <p className="text-sm text-gray-500">Revenue</p>
+          <h3 className="text-2xl font-bold mt-2">
+            ₹{marketing.revenue ?? 0}
+          </h3>
+        </div>
+
+      </div>
+
+      {/* Channel Performance */}
+<div className="bg-white rounded-xl p-5 shadow-sm border">
+  <h2 className="text-lg font-semibold mb-4">
+    Marketing Channel Performance
+  </h2>
+
+  {marketing.channel_performance?.length > 0 ? (
+    <div className="overflow-x-auto">
+      <table className="w-full text-sm">
+        <thead>
+          <tr className="border-b border-gray-200 text-left text-gray-500">
+            <th className="py-3 px-3">Channel</th>
+            <th className="py-3 px-3 text-center">Leads</th>
+            <th className="py-3 px-3 text-center">Qualified</th>
+            <th className="py-3 px-3 text-center">
+              Qualification %
+            </th>
+            <th className="py-3 px-3 text-center">Follow-ups</th>
+            <th className="py-3 px-3 text-center">
+              Follow-up %
+            </th>
+            <th className="py-3 px-3 text-center">Quotations</th>
+            <th className="py-3 px-3 text-center">
+              Quotation %
+            </th>
+          </tr>
+        </thead>
+
+        <tbody>
+          {marketing.channel_performance.map((channel) => (
+            <tr
+              key={channel.source}
+              className="border-b border-gray-100 hover:bg-gray-50"
+            >
+              <td className="py-3 px-3 font-medium text-gray-800">
+                {channel.source}
+              </td>
+
+              <td className="py-3 px-3 text-center">
+                {channel.leads}
+              </td>
+
+              <td className="py-3 px-3 text-center">
+                {channel.qualified_leads}
+              </td>
+
+              <td className="py-3 px-3 text-center">
+                {channel.qualification_rate}%
+              </td>
+
+              <td className="py-3 px-3 text-center">
+                {channel.followup_leads}
+              </td>
+
+              <td className="py-3 px-3 text-center">
+                {channel.followup_rate}%
+              </td>
+
+              <td className="py-3 px-3 text-center">
+                {channel.quotation_leads}
+              </td>
+
+              <td className="py-3 px-3 text-center">
+                {channel.quotation_rate}%
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  ) : (
+    <div className="text-gray-500">
+      No channel performance data available.
+    </div>
+  )}
+</div>
+{/* Leads by Marketing Channel */}
+<div className="bg-white rounded-xl p-5 shadow-sm border">
+  <h2 className="text-lg font-semibold mb-4">
+    Leads by Marketing Channel
+  </h2>
+
+  {marketing.channel_performance?.length > 0 ? (
+    <Chart
+      type="bar"
+      height={350}
+      series={[
+        {
+          name: "Leads",
+          data: marketing.channel_performance.map(
+            (channel) => channel.leads
+          ),
+        },
+      ]}
+      options={{
+        chart: {
+          toolbar: {
+            show: false,
+          },
+        },
+        plotOptions: {
+          bar: {
+            horizontal: false,
+            columnWidth: "45%",
+            borderRadius: 4,
+          },
+        },
+        dataLabels: {
+          enabled: true,
+        },
+        xaxis: {
+          categories: marketing.channel_performance.map(
+            (channel) => channel.source
+          ),
+          labels: {
+            rotate: -45,
+            trim: true,
+          },
+        },
+        yaxis: {
+          title: {
+            text: "Number of Leads",
+          },
+          min: 0,
+        },
+        tooltip: {
+          y: {
+            formatter: (value) => `${value} leads`,
+          },
+        },
+      }}
+    />
+  ) : (
+    <div className="text-gray-500">
+      No channel data available.
+    </div>
+  )}
+</div>
+{/* Qualification Rate by Marketing Channel */}
+<div className="bg-white rounded-xl p-5 shadow-sm border">
+  <h2 className="text-lg font-semibold mb-4">
+    Qualification Rate by Marketing Channel
+  </h2>
+
+  {marketing.channel_performance?.length > 0 ? (
+    <Chart
+      type="bar"
+      height={350}
+      series={[
+        {
+          name: "Qualification Rate",
+          data: marketing.channel_performance.map(
+            (channel) => channel.qualification_rate
+          ),
+        },
+      ]}
+      options={{
+        chart: {
+          toolbar: {
+            show: false,
+          },
+        },
+
+        plotOptions: {
+          bar: {
+            horizontal: false,
+            columnWidth: "45%",
+            borderRadius: 4,
+          },
+        },
+
+        dataLabels: {
+          enabled: true,
+          formatter: (value) => `${value}%`,
+        },
+
+        xaxis: {
+          categories: marketing.channel_performance.map(
+            (channel) => channel.source
+          ),
+          labels: {
+            rotate: -45,
+            trim: true,
+          },
+        },
+
+        yaxis: {
+          title: {
+            text: "Qualification Rate (%)",
+          },
+          min: 0,
+          max: 100,
+        },
+
+        tooltip: {
+          y: {
+            formatter: (value) => `${value}%`,
+          },
+        },
+      }}
+    />
+  ) : (
+    <div className="text-gray-500">
+      No qualification data available.
+    </div>
+  )}
+</div>
+{/* Follow-up Rate by Marketing Channel */}
+<div className="bg-white rounded-xl p-5 shadow-sm border">
+  <h2 className="text-lg font-semibold mb-4">
+    Follow-up Rate by Marketing Channel
+  </h2>
+
+  {marketing.channel_performance?.length > 0 ? (
+    <Chart
+      type="bar"
+      height={350}
+      series={[
+        {
+          name: "Follow-up Rate",
+          data: marketing.channel_performance.map(
+            (channel) => channel.followup_rate
+          ),
+        },
+      ]}
+      options={{
+        chart: {
+          toolbar: {
+            show: false,
+          },
+        },
+
+        plotOptions: {
+          bar: {
+            horizontal: false,
+            columnWidth: "45%",
+            borderRadius: 4,
+          },
+        },
+
+        dataLabels: {
+          enabled: true,
+          formatter: (value) => `${value}%`,
+        },
+
+        xaxis: {
+          categories: marketing.channel_performance.map(
+            (channel) => channel.source
+          ),
+          labels: {
+            rotate: -45,
+            trim: true,
+          },
+        },
+
+        yaxis: {
+          title: {
+            text: "Follow-up Rate (%)",
+          },
+          min: 0,
+          max: 100,
+        },
+
+        tooltip: {
+          y: {
+            formatter: (value) => `${value}%`,
+          },
+        },
+      }}
+    />
+  ) : (
+    <div className="text-gray-500">
+      No follow-up data available.
+    </div>
+  )}
+</div>
+{/* Quotation Rate by Marketing Channel */}
+<div className="bg-white rounded-xl p-5 shadow-sm border">
+  <h2 className="text-lg font-semibold mb-4">
+    Quotation Rate by Marketing Channel
+  </h2>
+
+  {marketing.channel_performance?.length > 0 ? (
+    <Chart
+      type="bar"
+      height={350}
+      series={[
+        {
+          name: "Quotation Rate",
+          data: marketing.channel_performance.map(
+            (channel) => channel.quotation_rate
+          ),
+        },
+      ]}
+      options={{
+        chart: {
+          toolbar: {
+            show: false,
+          },
+        },
+
+        plotOptions: {
+          bar: {
+            horizontal: false,
+            columnWidth: "45%",
+            borderRadius: 4,
+          },
+        },
+
+        dataLabels: {
+          enabled: true,
+          formatter: (value) => `${value}%`,
+        },
+
+        xaxis: {
+          categories: marketing.channel_performance.map(
+            (channel) => channel.source
+          ),
+          labels: {
+            rotate: -45,
+            trim: true,
+          },
+        },
+
+        yaxis: {
+          title: {
+            text: "Quotation Rate (%)",
+          },
+          min: 0,
+          max: 100,
+        },
+
+        tooltip: {
+          y: {
+            formatter: (value) => `${value}%`,
+          },
+        },
+      }}
+    />
+  ) : (
+    <div className="text-gray-500">
+      No quotation data available.
+    </div>
+  )}
+</div>
+{/* Week 3: Campaign Attribution */}
+<div className="mt-8">
+  <h2 className="text-xl font-bold mb-4">
+    Campaign Attribution Analysis
+  </h2>
+  <CampaignAttribution />
+</div>
+    </div>
+  );
+};
 // ─── MAIN DASHBOARD ───────────────────────────────────────────────────────────
 export default function Dashboard() {
   const baseApi  = import.meta.env.VITE_BASE_API_URL ?? "http://127.0.0.1:8000";
@@ -3493,6 +4129,7 @@ export default function Dashboard() {
       case "products":   return <ProductsTab   data={d} />;
       case "quotations": return <QuotationsTab data={d} />;
       case "invoices":   return <InvoicesTab   data={d} />;
+      case "marketing":  return <MarketingIntelligenceTab data={d} />;
       default:           return null;
     }
   };

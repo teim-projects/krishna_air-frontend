@@ -7,7 +7,7 @@ import {
   Navigate,
 } from "react-router-dom";
 import { useEffect, useState } from "react";
-
+import QuotePrediction from "./pages/QuotePrediction";
 import Navbar from "./components/Navbar";
 import Login from "./components/Login";
 import Dashboard from "./pages/Dashboard";
@@ -18,6 +18,7 @@ import ResetPasswordConfirm from "./components/ResetPasswordConfirm";
 import Sidebar from "./components/Sidebar";
 import Accounts from "./pages/Accounts";
 import Customer from "./pages/Customer";
+import CustomerIntelligence from "./pages/CustomerIntelligence";
 import Lead from "./pages/Lead";
 
 import Quotation from "./pages/Quotation";
@@ -121,13 +122,17 @@ function AppRoutes() {
                 element={<Accounts />}
               />
               <Route
-                path="/customer"
-                element={<Customer />}
-              />
-              <Route
-                path="/leads"
-                element={<Lead />}
-              />
+  path="/customer"
+  element={<Customer />}
+/>
+<Route
+  path="/customer-intelligence"
+  element={<CustomerIntelligence />}
+/>
+<Route
+  path="/leads"
+  element={<Lead />}
+/>
               <Route
                 path="/quotation"
                 element={<Quotation />}
@@ -156,8 +161,11 @@ function AppRoutes() {
                 path="/message-templates"
                 element={<MessageTemplates />}
               />
+		                          <Route
+                    path="/quote-prediction"
+                    element={<QuotePrediction />}
+                />
             </Routes>
-            
           </div>
         </main>
       </div>
